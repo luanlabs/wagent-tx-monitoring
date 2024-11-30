@@ -1,0 +1,1 @@
+export const TOW_SECENDS_INTERVAL = 2000;
