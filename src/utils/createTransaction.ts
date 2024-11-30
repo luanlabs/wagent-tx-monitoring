@@ -55,8 +55,7 @@ const createTransaction = async (data: ITransactionData) => {
 
   await order.save();
 
-  console.log(order);
-  console.log(tx);
+  log.info(`Created transaction ${data.transaction_hash}`);
 };
 
 export default createTransaction;

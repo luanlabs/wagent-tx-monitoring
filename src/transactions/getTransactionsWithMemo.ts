@@ -7,7 +7,12 @@ type CB = (data: ITransactionData) => void;
 const getTransactionsWithMemo = async (address: string, memos: string[], cb: CB) => {
   const server = new Horizon.Server('https://horizon-testnet.stellar.org');
 
-  const transactions = await server.transactions().forAccount(address).call();
+  const transactions = await server
+    .transactions()
+    .forAccount(address)
+    .limit(200)
+    .order('desc')
+    .call();
 
   const records = transactions.records;
 
@@ -15,7 +20,6 @@ const getTransactionsWithMemo = async (address: string, memos: string[], cb: CB)
     if (memos.includes(transaction.memo!)) {
       const operations = await transaction.operations();
       const operation = operations.records[0];
-
       if (operation.type === 'payment') {
         const data: ITransactionData = {
           transaction_successful: transaction.successful,
