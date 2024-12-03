@@ -1,1 +1,1 @@
-export const TOW_SECENDS_INTERVAL = 2000;
+export const TWO_SECENDS_INTERVAL = 2000;

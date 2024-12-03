@@ -34,9 +34,9 @@ const createTransaction = async (data: ITransactionData) => {
   const token = await Token.findOne({ symbol });
 
   if (!token) {
+    log.info(`conflict token transaction with  token order: ${order._id}`);
     return;
   }
-  console.log(token);
 
   const orderToken = await OrdersToken.findOne({ order: order._id, token: token._id });
 
@@ -44,7 +44,6 @@ const createTransaction = async (data: ITransactionData) => {
     return;
   }
 
-  console.log(orderToken);
   if (Number(orderToken.amount) !== Number(data.amount)) {
     return log.info(`conflict amount with order: ${order._id}`);
   }
