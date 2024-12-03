@@ -1,5 +1,6 @@
 import log from '../configs/logger';
 import Order from '../models/Order';
+import OrdersToken from '../models/OrdersToken';
 import Token from '../models/Token';
 import Transaction from '../models/Transaction';
 
@@ -24,13 +25,27 @@ const createTransaction = async (data: ITransactionData) => {
     return;
   }
 
-  const token = await Token.findOne({ symbol: 'native' });
+  let symbol = data.asset_type;
+
+  if (data.asset_type === 'native') {
+    symbol = 'xlm';
+  }
+
+  const token = await Token.findOne({ symbol });
 
   if (!token) {
     return;
   }
+  console.log(token);
 
-  if (Number(order.amount) !== Number(data.amount)) {
+  const orderToken = await OrdersToken.findOne({ order: order._id, token: token._id });
+
+  if (!orderToken) {
+    return;
+  }
+
+  console.log(orderToken);
+  if (Number(orderToken.amount) !== Number(data.amount)) {
     return log.info(`conflict amount with order: ${order._id}`);
   }
 

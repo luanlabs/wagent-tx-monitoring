@@ -1,11 +1,13 @@
 import { Horizon } from 'stellar-sdk';
 import { ITransactionData } from '../utils/createTransaction';
 import log from '../configs/logger';
+import envs from '../configs/envs';
 
 type CB = (data: ITransactionData) => void;
 
 const getTransactionsWithMemo = async (address: string, memos: string[], cb: CB) => {
-  const server = new Horizon.Server('https://horizon-testnet.stellar.org');
+  const { RPC_URL } = envs();
+  const server = new Horizon.Server(RPC_URL);
 
   const transactions = await server
     .transactions()
