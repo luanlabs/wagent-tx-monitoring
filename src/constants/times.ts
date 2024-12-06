@@ -1,1 +1,2 @@
 export const TWO_SECENDS_INTERVAL = 2000;
+export const THREE_MINUTES_INTERVAL = 1 * 60 * 1000;
