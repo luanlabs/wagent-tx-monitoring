@@ -1,2 +1,2 @@
-export const TWO_SECENDS_INTERVAL = 2000;
-export const THREE_MINUTES_INTERVAL = 1 * 60 * 1000;
+export const CHECK_TRANSACTIONS_INTERVAL = 2 * 1000;
+export const DELAY_PAYMENT_INTERVAL = 3 * 60 * 1000;

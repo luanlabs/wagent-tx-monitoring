@@ -1,5 +1,5 @@
 import Order from '../models/Order';
-import { THREE_MINUTES_INTERVAL } from '../constants/times';
+import { DELAY_PAYMENT_INTERVAL } from '../constants/times';
 
 const getPendingOrder = async () => {
   const currentTime = Date.now();
@@ -11,7 +11,7 @@ const getPendingOrder = async () => {
       },
       {
         $expr: {
-          $lte: [currentTime, { $add: ['$expiredTimestamp', THREE_MINUTES_INTERVAL] }],
+          $lte: [currentTime, { $add: ['$expiredTimestamp', DELAY_PAYMENT_INTERVAL] }],
         },
       },
     ],

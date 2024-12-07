@@ -1,6 +1,6 @@
 import log from '../configs/logger';
 import Order from '../models/Order';
-import OrdersToken from '../models/OrdersToken';
+import OrderToken from '../models/OrderToken';
 import Token from '../models/Token';
 import Transaction from '../models/Transaction';
 
@@ -39,7 +39,7 @@ const createTransaction = async (data: ITransactionData) => {
       return;
     }
 
-    const orderToken = await OrdersToken.findOne({ order: order._id, token: token._id });
+    const orderToken = await OrderToken.findOne({ order: order._id, token: token._id });
 
     if (!orderToken) {
       return;
