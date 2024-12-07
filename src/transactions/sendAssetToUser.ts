@@ -31,7 +31,6 @@ const sendAssetToUser = async (
     return;
   }
 
-  const receiverAddress = address;
   const amount = calculateAmountToTransfer(tx.amount);
   const assetCode = token.symbol;
   const assetIssuer = token.address;
@@ -53,7 +52,7 @@ const sendAssetToUser = async (
     })
       .addOperation(
         Operation.payment({
-          destination: receiverAddress,
+          destination: address,
           asset: asset,
           amount: amount,
         }),
@@ -67,7 +66,7 @@ const sendAssetToUser = async (
     const result = await server.submitTransaction(transaction);
 
     log.info(
-      `Transfer succesfuled to: ${receiverAddress}, token: ${assetCode}, amount: ${amount}, result: ${result}`,
+      `Transfer succesfuled to: ${address}, token: ${assetCode}, amount: ${amount}, result: ${result}`,
     );
 
     return result;
