@@ -51,8 +51,6 @@ const createTransaction = async (data: ITransactionData) => {
       filter.address = { $regex: new RegExp(data.asset.issuer!, 'i') };
     }
 
-    console.log(data.asset);
-
     const token = await Token.findOne(filter);
 
     if (!token) {

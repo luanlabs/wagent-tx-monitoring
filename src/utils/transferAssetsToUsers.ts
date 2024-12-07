@@ -9,33 +9,37 @@ import sendAssetToUser from '../transactions/sendAssetToUser';
 import ConfirmedTransaction from '../models/ConfirmedTransaction';
 
 const transferAssetsToUsers = async () => {
-  const transactions = await ConfirmedTransaction.find({ isTransfer: false });
+  try {
+    const transactions = await ConfirmedTransaction.find({ isTransfer: false });
 
-  const { RPC_URL } = envs();
+    const { RPC_URL } = envs();
 
-  const server = new Horizon.Server(RPC_URL);
-  const fee = await server.fetchBaseFee();
+    const server = new Horizon.Server(RPC_URL);
+    const fee = await server.fetchBaseFee();
 
-  for (const transaction of transactions) {
-    const tx = await Transaction.findById(transaction.tx);
-    const order = await Order.findById(transaction.order).populate('user').exec();
+    for (const transaction of transactions) {
+      const tx = await Transaction.findById(transaction.tx);
+      const order = await Order.findById(transaction.order).populate('user').exec();
 
-    if (!tx || !order) {
-      log.info(`Transaction: ${transaction.tx}, Order: ${transaction.order} - not found`);
-      return;
+      if (!tx || !order) {
+        log.info(`Transaction: ${transaction.tx}, Order: ${transaction.order} - not found`);
+        return;
+      }
+
+      const user = await User.findById(order.user);
+
+      if (!user) {
+        log.info(`User ${order.user} not found`);
+        continue;
+      }
+
+      await sendAssetToUser(server, fee, tx, order, user.address);
+
+      transaction.isTransfer = true;
+      transaction.save();
     }
-
-    const user = await User.findById(order.user);
-
-    if (!user) {
-      log.info(`User ${order.user} not found`);
-      continue;
-    }
-
-    await sendAssetToUser(server, fee, tx, order, user.address);
-
-    transaction.isTransfer = true;
-    transaction.save();
+  } catch (error) {
+    log.error(error.message);
   }
 };
 
