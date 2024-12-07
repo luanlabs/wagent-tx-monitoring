@@ -1,0 +1,2 @@
+export const CHECK_TRANSACTIONS_INTERVAL = 2 * 1000;
+export const DELAY_PAYMENT_INTERVAL = 3 * 60 * 1000;

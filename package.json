@@ -24,6 +24,7 @@
     "envil": "^0.1.4",
     "mongoose": "^8.8.3",
     "node": "^20.18.1",
+    "stellar-sdk": "^12.3.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
