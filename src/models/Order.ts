@@ -6,7 +6,6 @@ export interface IProduct {
   count: number;
   amount: number;
 }
-
 export interface IOrder {
   initialAmount: string;
   amount: string;

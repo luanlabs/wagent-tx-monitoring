@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-interface ITransaction {
+export interface ITransaction {
   hash: string;
   successful: boolean;
   method: string;

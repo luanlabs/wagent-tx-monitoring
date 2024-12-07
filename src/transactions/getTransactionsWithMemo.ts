@@ -30,9 +30,12 @@ const getTransactionsWithMemo = async (address: string, memos: string[], cb: CB)
           transaction_hash: transaction.hash,
           created_at: Date.parse(transaction.created_at),
           source_account: operation.source_account,
-          asset_type: operation.asset_type,
           amount: operation.amount,
           memo: transaction.memo!,
+          asset: {
+            code: operation.asset_code || operation.asset_type,
+            issuer: operation.asset_issuer,
+          },
         };
 
         log.info(`Transaction : ${transaction.hash}`);

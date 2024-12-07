@@ -1,15 +1,32 @@
 import log from '../configs/logger';
 import Order from '../models/Order';
-import OrderToken from '../models/OrderToken';
 import Token from '../models/Token';
+import OrderToken from '../models/OrderToken';
 import Transaction from '../models/Transaction';
+import ConfirmedTransaction from '../models/ConfirmedTransaction';
+
+interface IFilter {
+  symbol:
+    | {
+        $regex: RegExp;
+      }
+    | string;
+  address?: {
+    $regex: RegExp;
+  };
+}
+
+interface IAsset {
+  code: string;
+  issuer?: string;
+}
 
 export interface ITransactionData {
   transaction_successful: boolean;
   transaction_hash: string;
   created_at: number;
   source_account: string;
-  asset_type: string;
+  asset: IAsset;
   amount: string;
   memo: string;
 }
@@ -25,14 +42,18 @@ const createTransaction = async (data: ITransactionData) => {
       return;
     }
 
-    let symbol = data.asset_type;
+    const filter: IFilter = {
+      symbol: 'xlm',
+    };
 
-    if (data.asset_type === 'native') {
-      symbol = 'xlm';
+    if (data.asset.code !== 'native') {
+      filter.symbol = { $regex: new RegExp(data.asset.code, 'i') };
+      filter.address = { $regex: new RegExp(data.asset.issuer!, 'i') };
     }
 
-    // TODO: find with address
-    const token = await Token.findOne({ symbol });
+    console.log(data.asset);
+
+    const token = await Token.findOne(filter);
 
     if (!token) {
       log.info(`conflict token transaction with  token order: ${order._id}`);
@@ -74,8 +95,18 @@ const createTransaction = async (data: ITransactionData) => {
     await order.save();
 
     log.info(`Created transaction ${data.transaction_hash}`);
+
+    const newConfirmedTransaction = new ConfirmedTransaction({
+      tx: tx._id,
+      order: order._id,
+      isTransfer: false,
+    });
+
+    await newConfirmedTransaction.save();
   } catch (e) {
-    log.error(`Cant update order and create transaction, Error: ${e.message}`);
+    log.error(
+      `Cant update order and create transaction or create confirmedTransaction, Error: ${e.message}`,
+    );
   }
 };
 
