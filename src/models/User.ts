@@ -1,7 +1,5 @@
 import { Document, Schema, model } from 'mongoose';
 
-import { MethodsNumerical } from '../utils/Method';
-
 export interface IUser extends Document {
   name: string;
   logo?: string;
@@ -12,7 +10,7 @@ export interface IUser extends Document {
   isAdmin: boolean;
   isVerified: boolean;
   isSubscribed: boolean;
-  methods: MethodsNumerical;
+  methods: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
   verificationToken?: string;
   verificationTokenExpiration?: number;
   resetPasswordToken?: string;
