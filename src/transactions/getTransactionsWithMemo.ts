@@ -1,4 +1,4 @@
-import { Horizon } from 'stellar-sdk';
+import { Keypair, Horizon } from '@stellar/stellar-sdk';
 
 import envs from '../configs/envs';
 import log from '../configs/logger';
@@ -7,14 +7,16 @@ import { ITransactionData } from '../utils/createTransaction';
 
 type CB = (data: ITransactionData) => void;
 
-const getTransactionsWithMemo = async (address: string, memos: string[], cb: CB) => {
+const getTransactionsWithMemo = async (memos: string[], cb: CB) => {
   try {
-    const { RPC_URL } = envs();
+    const { RPC_URL, WAGENT_SECRET } = envs();
     const server = new Horizon.Server(RPC_URL);
+
+    const accountKeypair = Keypair.fromSecret(WAGENT_SECRET);
 
     const transactions = await server
       .transactions()
-      .forAccount(address)
+      .forAccount(accountKeypair.publicKey())
       .limit(MAX_LIMIT_TRANSACTION)
       .order('desc')
       .call();

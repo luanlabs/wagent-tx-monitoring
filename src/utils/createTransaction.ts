@@ -3,7 +3,6 @@ import Order from '../models/Order';
 import Token from '../models/Token';
 import OrderToken from '../models/OrderToken';
 import Transaction from '../models/Transaction';
-import ConfirmedTransaction from '../models/ConfirmedTransaction';
 
 interface IFilter {
   symbol:
@@ -93,18 +92,8 @@ const createTransaction = async (data: ITransactionData) => {
     await order.save();
 
     log.info(`Created transaction ${data.transaction_hash}`);
-
-    const newConfirmedTransaction = new ConfirmedTransaction({
-      tx: tx._id,
-      order: order._id,
-      isTransfer: false,
-    });
-
-    await newConfirmedTransaction.save();
   } catch (e) {
-    log.error(
-      `Cant update order and create transaction or create confirmedTransaction, Error: ${e.message}`,
-    );
+    log.error(`Cant update order and create transaction, Error: ${e.message}`);
   }
 };
 

@@ -10,34 +10,22 @@ import {
 
 import envs from '../configs/envs';
 import log from '../configs/logger';
-import Token from '../models/Token';
-import { IOrder } from '../models/Order';
-import { ITransaction } from '../models/Transaction';
-import calculateAmountToTransfer from '../utils/calculateAmountToTransfer';
+import { ITransactionDetails } from '../utils/transferAssetsToUsers';
 
 const sendAssetToUser = async (
   server: Horizon.Server,
   fee: number,
-  tx: ITransaction,
-  order: IOrder,
+  tx: ITransactionDetails,
   address: string,
 ) => {
-  const { SECRET_KEY_PAYMENT } = envs();
+  const { WAGENT_SECRET } = envs();
 
-  const token = await Token.findById(tx.token);
+  const amount = tx.amount;
+  const assetCode = tx.symbol;
+  const assetIssuer = tx.issuer;
+  const memo = Memo.text(tx.order);
 
-  if (!token) {
-    log.info(`Token: ${tx.token} not found`);
-
-    return false;
-  }
-
-  const amount = calculateAmountToTransfer(tx.amount);
-  const assetCode = token.symbol;
-  const assetIssuer = token.address;
-  const memo = Memo.text(`Transfer Assets From Wagent`);
-
-  const senderKeypair = Keypair.fromSecret(SECRET_KEY_PAYMENT);
+  const senderKeypair = Keypair.fromSecret(WAGENT_SECRET);
   const senderAccount = await server.loadAccount(senderKeypair.publicKey());
 
   let asset = Asset.native();
@@ -75,7 +63,7 @@ const sendAssetToUser = async (
     log.error(`Transfer failed, ${error.response?.data || error.message}`);
 
     if (error.response?.data?.extras?.result_codes == 'op_no_trust') {
-      log.info(`User not create trustline ${assetCode}:${assetIssuer}`);
+      log.info(`if the problem is with op_no_trust, then use claimable`);
     }
 
     return false;

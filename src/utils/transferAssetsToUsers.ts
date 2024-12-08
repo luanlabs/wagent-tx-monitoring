@@ -6,26 +6,31 @@ import Order from '../models/Order';
 import log from '../configs/logger';
 import Transaction from '../models/Transaction';
 import sendAssetToUser from '../transactions/sendAssetToUser';
-import ConfirmedTransaction from '../models/ConfirmedTransaction';
+import OrderToken from '../models/OrderToken';
+import Token from '../models/Token';
+
+export interface ITransactionDetails {
+  symbol: string;
+  issuer: string;
+  amount: string;
+  order: string;
+}
 
 const transferAssetsToUsers = async () => {
   try {
-    const transactions = await ConfirmedTransaction.find({ isTransfer: false });
+    const orders = await Order.find({ isTransfer: false, status: 'completed' });
 
     const { RPC_URL } = envs();
 
     const server = new Horizon.Server(RPC_URL);
     const fee = await server.fetchBaseFee();
 
-    for (const transaction of transactions) {
-      const tx = await Transaction.findById(transaction.tx);
-      const order = await Order.findById(transaction.order).populate('user').exec();
+    for (const order of orders) {
+      const tx = await Transaction.findOne({ order: order._id });
 
-      if (!tx || !order) {
-        log.info(`Transaction: ${transaction.tx}, Order: ${transaction.order} - not found`);
+      const orderToken = await OrderToken.findOne({ order: order._id, token: tx?.token });
 
-        continue;
-      }
+      const token = await Token.findById(orderToken?.token);
 
       const user = await User.findById(order.user);
 
@@ -35,11 +40,18 @@ const transferAssetsToUsers = async () => {
         continue;
       }
 
-      const isSend = await sendAssetToUser(server, fee, tx, order, user.address);
+      const transactionDetails: ITransactionDetails = {
+        symbol: token!.symbol,
+        issuer: token!.address,
+        amount: orderToken!.initialAmount,
+        order: order._id.toString(),
+      };
+
+      const isSend = await sendAssetToUser(server, fee, transactionDetails, user.address);
 
       if (isSend) {
-        transaction.isTransfer = true;
-        transaction.save();
+        order.isTransfer = true;
+        order.save();
       }
     }
   } catch (error) {
