@@ -23,20 +23,24 @@ const transferAssetsToUsers = async () => {
 
       if (!tx || !order) {
         log.info(`Transaction: ${transaction.tx}, Order: ${transaction.order} - not found`);
-        return;
+
+        continue;
       }
 
       const user = await User.findById(order.user);
 
       if (!user) {
         log.info(`User ${order.user} not found`);
+
         continue;
       }
 
-      await sendAssetToUser(server, fee, tx, order, user.address);
+      const isSend = await sendAssetToUser(server, fee, tx, order, user.address);
 
-      transaction.isTransfer = true;
-      transaction.save();
+      if (isSend) {
+        transaction.isTransfer = true;
+        transaction.save();
+      }
     }
   } catch (error) {
     log.error(error.message);

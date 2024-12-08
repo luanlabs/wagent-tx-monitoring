@@ -28,7 +28,8 @@ const sendAssetToUser = async (
 
   if (!token) {
     log.info(`Token: ${tx.token} not found`);
-    return;
+
+    return false;
   }
 
   const amount = calculateAmountToTransfer(tx.amount);
@@ -69,13 +70,15 @@ const sendAssetToUser = async (
       `Transfer succesfuled to: ${address}, token: ${assetCode}, amount: ${amount}, result: ${result}`,
     );
 
-    return result;
+    return true;
   } catch (error) {
-    console.error('Transfer failed', error.response?.data || error.message);
+    log.error(`Transfer failed, ${error.response?.data || error.message}`);
 
     if (error.response?.data?.extras?.result_codes == 'op_no_trust') {
       log.info(`User not create trustline ${assetCode}:${assetIssuer}`);
     }
+
+    return false;
   }
 };
 
