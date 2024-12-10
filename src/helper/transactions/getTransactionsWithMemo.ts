@@ -1,18 +1,18 @@
 import { Keypair, Horizon } from '@stellar/stellar-sdk';
 
-import envs from '../configs/envs';
-import log from '../configs/logger';
-import { MAX_LIMIT_TRANSACTION } from '../constants/limits';
-import { ITransactionData } from '../utils/createTransaction';
+import envs from '../../configs/envs';
+import log from '../../configs/logger';
+import { MAX_LIMIT_TRANSACTION } from '../../constants/limits';
+import { ITransactionData } from '../../utils/createTransaction';
 
 type CB = (data: ITransactionData) => void;
 
 const getTransactionsWithMemo = async (memos: string[], cb: CB) => {
   try {
-    const { RPC_URL, WAGENT_SECRET } = envs();
+    const { RPC_URL, MASTER_SECRET_KEY } = envs();
     const server = new Horizon.Server(RPC_URL);
 
-    const accountKeypair = Keypair.fromSecret(WAGENT_SECRET);
+    const accountKeypair = Keypair.fromSecret(MASTER_SECRET_KEY);
 
     const transactions = await server
       .transactions()

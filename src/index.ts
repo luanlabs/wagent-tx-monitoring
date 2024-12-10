@@ -3,7 +3,7 @@ import envs from './configs/envs';
 import getPendingOrder from './utils/getPendingOrders';
 import createTransaction from './utils/createTransaction';
 import transferAssetsToUsers from './utils/transferAssetsToUsers';
-import getTransactionsWithMemo from './transactions/getTransactionsWithMemo';
+import getTransactionsWithMemo from './helper/transactions/getTransactionsWithMemo';
 import { CHECK_TRANSACTIONS_INTERVAL, SEND_ASSET_TO_USER_INTERVAL } from './constants/times';
 
 const { DB_URI, DB_NAME } = envs();

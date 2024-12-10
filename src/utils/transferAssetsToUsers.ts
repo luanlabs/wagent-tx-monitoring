@@ -5,9 +5,10 @@ import envs from '../configs/envs';
 import Order from '../models/Order';
 import log from '../configs/logger';
 import Transaction from '../models/Transaction';
-import sendAssetToUser from '../transactions/sendAssetToUser';
+import sendAssetToUser from '../helper/transactions/sendAssetToUser';
 import OrderToken from '../models/OrderToken';
 import Token from '../models/Token';
+import TransactionUser from '../models/TransactionUser';
 
 export interface ITransactionDetails {
   symbol: string;
@@ -23,7 +24,6 @@ const transferAssetsToUsers = async () => {
     const { RPC_URL } = envs();
 
     const server = new Horizon.Server(RPC_URL);
-    const fee = await server.fetchBaseFee();
 
     for (const order of orders) {
       const tx = await Transaction.findOne({ order: order._id });
@@ -47,11 +47,22 @@ const transferAssetsToUsers = async () => {
         order: order._id.toString(),
       };
 
-      const isSend = await sendAssetToUser(server, fee, transactionDetails, user.address);
+      const hashTransaction = await sendAssetToUser(server, transactionDetails, user.address);
 
-      if (isSend) {
+      if (hashTransaction) {
+        const newTransaction = new TransactionUser({
+          hash: hashTransaction.toString('hex'),
+          amount: transactionDetails.amount,
+          order: order._id,
+          token: token?._id,
+          submittedAt: Date.now(),
+        });
+
+        await newTransaction.save();
+
         order.isTransfer = true;
-        order.save();
+
+        await order.save();
       }
     }
   } catch (error) {
