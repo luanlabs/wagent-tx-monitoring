@@ -1,0 +1,18 @@
+services:
+  wagent-tx-monitoring:
+    container_name: wagent-tx-monitoring
+    env_file: .env
+    environment:
+      DB_URI: mongodb://mongo-wagent:27017
+      LOG_FILE_PATH: /app/storage/${LOG_FILENAME}
+    build: .
+    restart: unless-stopped
+    volumes:
+      - '${LOG_DIRNAME}:/app/storage'
+    networks:
+      - wagentapi
+
+networks:
+  wagentapi:
+    name: wagentapi
+    external: true
