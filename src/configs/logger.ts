@@ -19,7 +19,7 @@ if (process.env.NODE_ENV == 'production') {
 }
 
 export const log = bunyan.createLogger({
-  name: 'WAGENT_TX_MEME_CHECKER',
+  name: 'WAGENT_TX_MEMO_CHECKER',
   level: bunyan.TRACE,
   src: true,
   streams,

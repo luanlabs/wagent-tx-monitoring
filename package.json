@@ -1,5 +1,5 @@
 {
-  "name": "wagent-tx-memo-checker",
+  "name": "wagent-tx-monitoring",
   "version": "0.1.0",
   "description": "Monitors transactions based on memo fields for any specified blockchain address.",
   "main": "dist/index.js",
@@ -13,13 +13,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git@github.com:luanlabs/wagent-tx-memo-checker.git"
+    "url": "git@github.com:luanlabs/wagent-tx-monitoring.git"
   },
-  "homepage": "https://github.com/luanlabs/wagent-tx-memo-checker#readme",
+  "homepage": "https://github.com/luanlabs/wagent-tx-monitoring#readme",
   "author": "",
   "license": "MIT",
   "dependencies": {
     "@stellar/stellar-sdk": "^13.0.0",
+    "bignumber.js": "^9.1.2",
     "bunyan": "^1.8.15",
     "envil": "^0.1.4",
     "mongoose": "^8.8.3",
