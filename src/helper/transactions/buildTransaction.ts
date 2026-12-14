@@ -4,8 +4,8 @@ import {
   Horizon,
   Keypair,
   Memo,
-  Networks,
   Operation,
+  Transaction,
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
 
@@ -17,12 +17,13 @@ const buildTransaction = async (
   address: string,
   senderAccount: Account,
   senderKeypair: Keypair,
-) => {
+  networkPassphrase: string,
+): Promise<Transaction> => {
   const fee = await server.fetchBaseFee();
 
   const transaction = new TransactionBuilder(senderAccount, {
     fee: fee.toString(),
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase,
   })
     .addOperation(
       Operation.payment({
@@ -36,8 +37,6 @@ const buildTransaction = async (
     .build();
 
   transaction.sign(senderKeypair);
-
-  await server.submitTransaction(transaction);
 
   return transaction;
 };

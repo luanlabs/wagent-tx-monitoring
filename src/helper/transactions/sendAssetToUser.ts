@@ -1,54 +1,95 @@
-import { Memo, Asset, Horizon, Keypair } from '@stellar/stellar-sdk';
+import { Asset, Horizon, Keypair, Memo, NotFoundError, Transaction, TransactionBuilder } from '@stellar/stellar-sdk';
 
-import envs from '../../configs/envs';
-import log from '../../configs/logger';
 import buildTransaction from './buildTransaction';
+import Order, { IOrder } from '../../models/Order';
 import { ITransactionDetails } from '../../utils/transferAssetsToUsers';
 
 const sendAssetToUser = async (
   server: Horizon.Server,
   tx: ITransactionDetails,
   address: string,
-) => {
-  const { MASTER_SECRET_KEY } = envs();
+  senderKeypair: Keypair,
+  networkPassphrase: string,
+  payout: Pick<IOrder, 'payoutXdr' | 'payoutHash'>,
+): Promise<{ hash: string; amount: string; submittedAt: number } | undefined> => {
+  let { payoutXdr, payoutHash } = payout;
 
-  const amount = tx.amount;
-  const assetCode = tx.symbol;
-  const assetIssuer = tx.issuer;
-  const memo = Memo.text(tx.order);
+  if (!payoutXdr && !payoutHash) {
+    const isNative = tx.symbol === 'xlm' || (tx.symbol.toLowerCase() === 'xlm' && tx.issuer.toLowerCase() === 'native');
+    const asset = isNative ? Asset.native() : new Asset(tx.symbol.toUpperCase(), tx.issuer.toUpperCase());
+    const senderAccount = await server.loadAccount(senderKeypair.publicKey());
 
-  const senderKeypair = Keypair.fromSecret(MASTER_SECRET_KEY);
-  const senderAccount = await server.loadAccount(senderKeypair.publicKey());
-
-  let asset = Asset.native();
-
-  if (assetCode !== 'xlm') {
-    asset = new Asset(assetCode.toUpperCase(), assetIssuer.toUpperCase());
-  }
-
-  try {
-    const resultTransaction = await buildTransaction(
-      memo,
+    const transaction = await buildTransaction(
+      Memo.text(tx.order),
       asset,
-      amount,
+      tx.amount,
       server,
       address,
       senderAccount,
       senderKeypair,
+      networkPassphrase,
     );
 
-    log.info(`Transfer succesfuled to: ${address}, token: ${asset.getCode()}, amount: ${amount}`);
+    payoutXdr = transaction.toXDR();
+    payoutHash = transaction.hash().toString('hex');
 
-    return resultTransaction.hash();
-  } catch (error) {
-    log.error(`Transfer failed, ${error.response?.data || error.message}`);
+    // The signed envelope must survive a crash or an ambiguous submission response.
+    const reservation = await Order.updateOne(
+      { _id: tx.order, status: 'completed', isTransfer: false, payoutXdr: { $exists: false }, payoutHash: { $exists: false } },
+      { $set: { payoutXdr, payoutHash } },
+    );
 
-    if (error.response?.data?.extras?.result_codes == 'op_no_trust') {
-      log.info(`if the problem is with op_no_trust, then use claimable`);
+    if (!reservation.modifiedCount) {
+      return;
+    }
+  }
+
+  if (!payoutXdr || !payoutHash) {
+    throw new Error('Incomplete payout reservation');
+  }
+
+  const transaction = TransactionBuilder.fromXDR(payoutXdr, networkPassphrase);
+
+  if (!(transaction instanceof Transaction) || transaction.hash().toString('hex') !== payoutHash) {
+    throw new Error('Payout reservation does not match the configured network');
+  }
+
+  const operation = transaction.operations[0];
+
+  if (transaction.operations.length !== 1 || operation?.type !== 'payment') {
+    throw new Error('Payout reservation does not contain exactly one payment');
+  }
+
+  try {
+    const result = await server.transactions().transaction(payoutHash).call();
+
+    if (result.successful) {
+      return { hash: payoutHash, amount: operation.amount, submittedAt: Date.parse(result.created_at) };
     }
 
-    return undefined;
+    await Order.updateOne(
+      { _id: tx.order, payoutHash, isTransfer: false },
+      { $unset: { payoutXdr: '', payoutHash: '' } },
+    );
+
+    return;
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) {
+      throw error;
+    }
   }
+
+  if (!transaction.timeBounds || Number(transaction.timeBounds.maxTime) <= Date.now() / 1000) {
+    throw new Error(`Expired payout ${payoutHash} has no final result; reconcile before retrying`);
+  }
+
+  const result = await server.submitTransaction(transaction);
+
+  if (!result.successful || result.hash !== payoutHash) {
+    throw new Error('Payout submission has no confirmed matching result');
+  }
+
+  return { hash: payoutHash, amount: operation.amount, submittedAt: Date.now() };
 };
 
 export default sendAssetToUser;

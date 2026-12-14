@@ -3,6 +3,7 @@ import { Schema, model } from 'mongoose';
 export interface ITransaction {
   hash: string;
   successful: boolean;
+  paymentVerified?: boolean;
   method: string;
   payerEmail: string;
   submittedAt: number;
@@ -20,6 +21,7 @@ const Transaction = new Schema<ITransaction>(
     payerAddress: { type: String, required: true },
     hash: { type: String, required: true, unique: true },
     successful: { type: Boolean, required: true },
+    paymentVerified: { type: Boolean },
     amount: { type: String, required: true },
     token: { type: Schema.Types.ObjectId, ref: 'Token', required: true },
     order: { type: Schema.Types.ObjectId, ref: 'Order', required: true },

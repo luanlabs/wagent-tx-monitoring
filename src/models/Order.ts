@@ -4,9 +4,10 @@ export interface IProduct {
   name: string;
   logo?: string;
   count: number;
-  amount: number;
+  amount: string;
 }
 export interface IOrder {
+  createdAt?: Date;
   initialAmount: string;
   amount: string;
   user: Schema.Types.ObjectId;
@@ -16,6 +17,8 @@ export interface IOrder {
   expiredTimestamp: number;
   redirectUrl: string;
   isTransfer: boolean;
+  payoutXdr?: string;
+  payoutHash?: string;
   products?: IProduct[];
 }
 
@@ -33,6 +36,8 @@ const Order = new Schema<IOrder>(
     expiredTimestamp: { type: Number, required: true },
     redirectUrl: { type: String, required: true },
     isTransfer: { type: Boolean, required: true, default: false },
+    payoutXdr: { type: String },
+    payoutHash: { type: String },
     currency: { type: String, default: 'USD' },
     products: [
       {
